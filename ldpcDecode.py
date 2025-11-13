@@ -87,44 +87,6 @@ def gaussian_elimination_gf2(A, b):
 
 
 
-# def recover_ldpc_messages(H, coded_messages, missing_ids, msgLen, msgNum):
-#     # Initialize storage
-#     recovered = {}
-    
-#     # Process each bit position
-#     for byte_pos in range(msgLen):
-#         # Build equations for this bit position
-#         equations = []
-#         rhs = []
-        
-#         for col_j in range(msgNum):  # Each column of H
-#             h_col = H[:, col_j]
-            
-#             # Coefficients for unknowns
-#             coeffs = [h_col[i-1] for i in missing_ids]
-            
-#             # Right-hand side: XOR of known bits
-#             rhs_val = 0
-#             for msg_id in range(msgNum):
-#                 if msg_id not in missing_ids and h_col[msg_id-1] == 1:
-#                     rhs_val ^= coded_messages[msg_id][]
-            
-#             equations.append(coeffs)
-#             rhs.append(rhs_val)
-        
-#         # Solve system
-#         A = np.array(equations)
-#         b = np.array(rhs)
-#         solution = gaussian_elimination_gf2(A, b)
-        
-#         # Store recovered bits
-#         for idx, msg_id in enumerate(missing_ids):
-#             recovered[msg_id][bit_pos] = solution[idx]
-    
-#     # Convert to hex
-#     return {msg_id: bits_to_hex(recovered[msg_id]) 
-#             for msg_id in missing_ids}
-
 def recover_ldpc_messages(H, coded_messages, missing_ids):
     fragmentNum, fragmentLen = coded_messages.shape
     m, n = H.shape
@@ -159,15 +121,31 @@ def recover_ldpc_messages(H, coded_messages, missing_ids):
     print("")
     print("############################################")
 
+
     print("############################################")
     print("")
-    print("SOLUTIONS:")
+    print("SOLUTIONS before rref:")
     print("")
     print(b)
     print("")
     print("############################################")
 
-    # solution = gaussian_elimination_gf2(A, b)
+    print("############################################")
+    print("")
+    print("EQUATIONS RREF:")
+    print("")
+    print(rref_binary(A))
+    print("")
+    print("############################################")
+
+    solution, discard = gaussian_elimination(A, b)
+    print("############################################")
+    print("")
+    print("SOLUTIONS AFTER RREF:")
+    print("")
+    print(solution)
+    print("")
+    print("############################################")
 
 
 def rref_binary(matrix):
@@ -203,6 +181,15 @@ def rref_binary(matrix):
         # If no pivot found in this column, move to next column
         # A non zero entry should be found in each column so this code never executes?
         if pivot_row is None:
+            # print("")
+            # print("")
+            # print("")
+            # print("")
+            # print("THIS SHIT HAPPENS!!!")
+            # print("")
+            # print("")
+            # print("")
+            # print("")
             continue
         
         # Swap rows if needed to bring pivot to current_row position
@@ -223,7 +210,7 @@ def rref_binary(matrix):
     
     # Backward phase: Create reduced row echelon form
     # Work from bottom to top to eliminate entries above pivots
-    for row in range(rows - 1, -1, -1):
+    for row in range(rows):
         # Find the pivot column for this row (leftmost 1)
         pivot_col = None
         for col in range(cols):
@@ -234,6 +221,15 @@ def rref_binary(matrix):
         # If this row is all zeros, skip it
         # A non zero entry should be found in each column so this code never executes?
         if pivot_col is None:
+            print("")
+            print("")
+            print("")
+            print("")
+            print("THIS SHIT HAPPENS!!!")
+            print("")
+            print("")
+            print("")
+            print("")
             continue
         
         # Eliminate all entries above the pivot using XOR
@@ -260,3 +256,103 @@ def checkCodedMessagesParity(H: np.array, messages: np.array) -> bool:
     result = np.array(result, dtype = int)
     
     return np.allclose(result, 0)
+
+
+
+def gaussian_elimination(equationsMatrix, rightHandSolutions):
+    """
+    Compute the Reduced Row Echelon Form (RREF) of a binary matrix (elements are 0 or 1).
+    Uses only row swapping and XOR operations (no built-in functions).
+    
+    Parameters:
+    -----------
+    matrix : np.array
+        Input binary matrix with elements 0 or 1
+        
+    Returns:
+    --------
+    np.array
+        Matrix in reduced row echelon form
+    """
+    # Create a copy to avoid modifying the original matrix
+    A = equationsMatrix.copy()
+    rows, cols = A.shape
+    
+    rhs = rightHandSolutions.copy()
+
+    current_row = 0
+    
+    # Forward phase: Create row echelon form
+    for col in range(cols):
+        # Find pivot (non-zero entry in current column at or below current_row)
+        pivot_row = None
+        for row in range(current_row, rows):
+            if A[row, col] == 1:
+                pivot_row = row
+                break
+        
+        # If no pivot found in this column, move to next column
+        # A non zero entry should be found in each column so this code never executes?
+        if pivot_row is None:
+            print("")
+            print("")
+            print("")
+            print("")
+            print("THIS SHIT HAPPENS!!!")
+            print("")
+            print("")
+            print("")
+            print("")
+            continue
+        
+        # Swap rows if needed to bring pivot to current_row position
+        if pivot_row != current_row:
+            A[[current_row, pivot_row]] = A[[pivot_row, current_row]]
+            rhs[[current_row, pivot_row]] = rhs[[pivot_row, current_row]]
+        
+        # Eliminate all entries below the pivot using XOR
+        for row in range(current_row + 1, rows):
+            if A[row, col] == 1:
+                # XOR the current row with the pivot row
+                A[row] = A[row] ^ A[current_row]
+                rhs[row] = rhs[row] ^ rhs[current_row]
+        
+        current_row += 1
+        
+        # If we've processed all rows, exit early
+        if current_row >= rows:
+            break
+    
+    # Backward phase: Create reduced row echelon form
+    # Work from bottom to top to eliminate entries above pivots
+    for row in range(rows):
+        # Find the pivot column for this row (leftmost 1)
+        pivot_col = None
+        for col in range(cols):
+            if A[row, col] == 1:
+                pivot_col = col
+                break
+        
+        # If this row is all zeros, skip it
+        # A non zero entry should be found in each column so this code never executes?
+        if pivot_col is None:
+            continue
+        
+        # Eliminate all entries above the pivot using XOR
+        for r in range(row):
+            if A[r, pivot_col] == 1:
+                # XOR row r with the current row
+                A[r] = A[r] ^ A[row]
+                rhs[r] = rhs[r] ^ rhs[row]
+    
+    return rhs, A
+
+def decodeMessagesLdpc(generator_t, coded_messages):
+    decoded, GT_rref = gaussian_elimination(generator_t, coded_messages)
+    print("############################################")
+    print("")
+    print("DECODED MESSAGES:")
+    print("")
+    print(decoded)
+    print("")
+    print("############################################") 

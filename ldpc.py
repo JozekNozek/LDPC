@@ -157,6 +157,7 @@ if __name__ == "__main__":
     print(f"And finally padding size: {paddingSize}, now let's try numpy array method...")
 
     codedFragments_np = np.array([np.frombuffer(frag, dtype=np.uint8) for frag in codedFragments], dtype=object)
+    uncodedFragments_np = np.array([np.frombuffer(frag, dtype=np.uint8) for frag in uncodedFragments], dtype=object)
 
     G_matrix = np.array(matrix, dtype=int)
     G_matrix = G_matrix.T
@@ -174,6 +175,15 @@ if __name__ == "__main__":
     print("GENERATOR MATRIX RREF:")
     print("")
     print(G_matrix_rref)
+    print("")
+    print("############################################################")
+
+    G_T_matrix_rref = rref_binary(G_matrix.T)
+    print("############################################################")
+    print("")
+    print("GENERATOR MATRIX TRANSPONED RREF:")
+    print("")
+    print(G_T_matrix_rref)
     print("")
     print("############################################################")
 
@@ -211,3 +221,13 @@ if __name__ == "__main__":
     print("VALID2:", checkCodedMessagesParity(H, codedFragments_np))
 
     recover_ldpc_messages(H, codedFragments_np, [0, 1, 3, 5])
+
+    decodeMessagesLdpc(G_matrix.T, codedFragments_np)
+
+    print("############################################################")
+    print("")
+    print("UNCODED FRAGMENTS GENERATED AT THE BEGGINING:")
+    print("")
+    print(uncodedFragments_np)
+    print("")
+    print("############################################################")
